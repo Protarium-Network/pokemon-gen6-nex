@@ -6,6 +6,7 @@ import (
 	"github.com/PretendoNetwork/nex-go/v2"
 	common_globals "github.com/PretendoNetwork/nex-protocols-common-go/v2/globals"
 	"github.com/PretendoNetwork/plogger-go"
+	"github.com/minio/minio-go/v7"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 )
@@ -34,3 +35,6 @@ var MessagingManager *common_globals.MessagingManager
 
 var SubscriptionTimeline *SubscriptionDataTimeline
 var SubscriptionTargets *SubscriptionDataTargets
+
+var MinIOClient *minio.Client
+var S3Bucket string

@@ -16,6 +16,8 @@ import (
 	"github.com/PretendoNetwork/pokemon-gen6/database"
 	"github.com/PretendoNetwork/pokemon-gen6/globals"
 	"github.com/joho/godotenv"
+	"github.com/minio/minio-go/v7"
+	"github.com/minio/minio-go/v7/pkg/credentials"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
@@ -43,6 +45,11 @@ func init() {
 	postgresURI := os.Getenv("PN_POKEGEN6_POSTGRES_URI")
 	tokenAesKey := os.Getenv("PN_POKEGEN6_AES_KEY")
 	healthCheckPort := os.Getenv("PN_POKEGEN6_HEALTH_CHECK_PORT")
+	s3Endpoint := os.Getenv("PN_S3_ENDPOINT")
+	s3AccessKey := os.Getenv("PN_S3_ACCESS_KEY")
+	s3SecretKey := os.Getenv("PN_S3_SECRET_KEY")
+	s3Secure := os.Getenv("PN_S3_SECURE")
+	globals.S3Bucket = os.Getenv("PN_S3_BUCKET")
 
 	if strings.TrimSpace(postgresURI) == "" {
 		globals.Logger.Error("PN_POKEGEN6_POSTGRES_URI environment variable not set")
@@ -172,6 +179,23 @@ func init() {
 	database.ConnectPostgres()
 	database.InitUtilityDatabase()
 	database.InitGTSDatabase()
+	database.InitDataStoreDatabase()
+
+	if strings.TrimSpace(s3Endpoint) == "" || strings.TrimSpace(globals.S3Bucket) == "" {
+		// Only the generic DataStore object methods (profile photo exchange over PSS) need this - GTS, battles
+		// and everything else do not touch S3, so run without it rather than refusing to start.
+		globals.Logger.Warning("PN_S3_ENDPOINT/PN_S3_BUCKET not set - DataStore object upload/download (profile photos) will stay unavailable")
+	} else {
+		minIOClient, err := minio.New(s3Endpoint, &minio.Options{
+			Creds:  credentials.NewStaticV4(s3AccessKey, s3SecretKey, ""),
+			Secure: s3Secure != "0" && strings.ToLower(s3Secure) != "false",
+		})
+		if err != nil {
+			globals.Logger.Errorf("Failed to create MinIO client: %v", err)
+		} else {
+			globals.MinIOClient = minIOClient
+		}
+	}
 
 	if strings.TrimSpace(healthCheckPort) == "" {
 		globals.Logger.Warning("Basic UDP health check will not be enabled. PN_POKEGEN6_HEALTH_CHECK_PORT environment variable not set")
