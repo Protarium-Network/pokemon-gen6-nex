@@ -43,7 +43,10 @@ func registerCommonSecureServerProtocols() {
 
 	natTraversalProtocol := nat_traversal.NewProtocol()
 	globals.SecureEndpoint.RegisterServiceProtocol(natTraversalProtocol)
-	common_nat_traversal.NewCommonProtocol(natTraversalProtocol)
+	natTraversal := common_nat_traversal.NewCommonProtocol(natTraversalProtocol)
+	natTraversal.OnAfterReportNATProperties = func(packet nex.PacketInterface, natMapping types.UInt32, natFiltering types.UInt32, rtt types.UInt32) {
+		fmt.Printf("[NAT] PID=%d mapping=%d filtering=%d rtt=%dms\n", packet.Sender().PID(), natMapping, natFiltering, rtt)
+	}
 
 	utilityProtocol := utility.NewProtocol()
 	globals.SecureEndpoint.RegisterServiceProtocol(utilityProtocol)
