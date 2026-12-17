@@ -14,6 +14,7 @@ import (
 	"github.com/PretendoNetwork/nex-go/v2"
 	"github.com/PretendoNetwork/nex-go/v2/types"
 	datastore_pokemon_gen6 "github.com/PretendoNetwork/nex-protocols-go/v2/datastore/pokemon-gen6"
+	datastore_types "github.com/PretendoNetwork/nex-protocols-go/v2/datastore/types"
 	gts_types "github.com/PretendoNetwork/nex-protocols-go/v2/datastore/pokemon-gen6/types"
 	"github.com/PretendoNetwork/pokemon-gen6/database"
 	"github.com/PretendoNetwork/pokemon-gen6/globals"
@@ -34,6 +35,22 @@ func Register(protocol *datastore_pokemon_gen6.Protocol) {
 	protocol.DownloadOtherPokemon = downloadOther
 	protocol.DownloadMyPokemon = downloadMine
 	protocol.DeletePokemon = remove
+	protocol.ChangeMetas = changeMetas
+}
+
+// changeMetas acknowledges every requested metadata change: one success result per entry in params (the game
+// sends its dataID inside the param, dataIDs stays empty). A result count that differs from params makes the game throw.
+func changeMetas(err error, packet nex.PacketInterface, callID uint32, dataIDs types.List[types.UInt64], params types.List[datastore_types.DataStoreChangeMetaParam], transactional types.Bool) (*nex.RMCMessage, *nex.Error) {
+	if err != nil {
+		return badRequest(err)
+	}
+
+	results := types.NewList[types.QResult]()
+	for range params {
+		results = append(results, types.NewQResultSuccess(nex.ResultCodes.DataStore.Unknown))
+	}
+
+	return reply(packet, callID, 0x27, func(out *nex.ByteStreamOut) { results.WriteTo(out) }), nil
 }
 
 // ---- helpers -----------------------------------------------------------------------------------------------------
